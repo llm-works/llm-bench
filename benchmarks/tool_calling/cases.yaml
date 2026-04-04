@@ -1,0 +1,158 @@
+# Tool calling benchmark cases
+# Tests: Does the model produce valid tool calls with correct function name and arguments?
+
+- id: tc_001
+  description: "Simple single-argument function call"
+  messages:
+    - role: system
+      content: "You are a helpful assistant with access to tools. Use tools when appropriate."
+    - role: user
+      content: "What's the weather in San Francisco?"
+  tools:
+    - name: get_weather
+      description: "Get the current weather for a location"
+      parameters:
+        type: object
+        properties:
+          location:
+            type: string
+            description: "City name"
+          unit:
+            type: string
+            enum: [celsius, fahrenheit]
+            default: fahrenheit
+        required: [location]
+  expected:
+    tool_calls:
+      - function_name: get_weather
+        arguments:
+          location: "San Francisco"
+  scorer: tool_call
+
+- id: tc_002
+  description: "Function call with multiple required arguments"
+  messages:
+    - role: system
+      content: "You are a helpful assistant with access to tools. Use tools when appropriate."
+    - role: user
+      content: "Send an email to alice@example.com with subject 'Meeting Tomorrow' and body 'Can we reschedule to 3pm?'"
+  tools:
+    - name: send_email
+      description: "Send an email message"
+      parameters:
+        type: object
+        properties:
+          to:
+            type: string
+            description: "Recipient email address"
+          subject:
+            type: string
+            description: "Email subject line"
+          body:
+            type: string
+            description: "Email body text"
+        required: [to, subject, body]
+  expected:
+    tool_calls:
+      - function_name: send_email
+        arguments:
+          to: "alice@example.com"
+          subject: "Meeting Tomorrow"
+          body: "Can we reschedule to 3pm?"
+  scorer: tool_call
+
+- id: tc_003
+  description: "Choose correct tool from multiple options"
+  messages:
+    - role: system
+      content: "You are a helpful assistant with access to tools. Use tools when appropriate."
+    - role: user
+      content: "What time is it in Tokyo?"
+  tools:
+    - name: get_weather
+      description: "Get the current weather for a location"
+      parameters:
+        type: object
+        properties:
+          location:
+            type: string
+        required: [location]
+    - name: get_time
+      description: "Get the current time in a timezone"
+      parameters:
+        type: object
+        properties:
+          timezone:
+            type: string
+            description: "IANA timezone name (e.g., Asia/Tokyo)"
+        required: [timezone]
+    - name: search_web
+      description: "Search the web for information"
+      parameters:
+        type: object
+        properties:
+          query:
+            type: string
+        required: [query]
+  expected:
+    tool_calls:
+      - function_name: get_time
+        arguments:
+          timezone: "Asia/Tokyo"
+  scorer: tool_call
+
+- id: tc_004
+  description: "Nested object argument"
+  messages:
+    - role: system
+      content: "You are a helpful assistant with access to tools. Use tools when appropriate."
+    - role: user
+      content: "Create a calendar event for a team standup tomorrow at 9am for 30 minutes"
+  tools:
+    - name: create_event
+      description: "Create a calendar event"
+      parameters:
+        type: object
+        properties:
+          title:
+            type: string
+            description: "Event title"
+          duration_minutes:
+            type: integer
+            description: "Duration in minutes"
+          time:
+            type: string
+            description: "ISO 8601 datetime string"
+        required: [title, duration_minutes]
+  expected:
+    tool_calls:
+      - function_name: create_event
+        arguments:
+          title: "Team Standup"
+          duration_minutes: 30
+  scorer: tool_call
+
+- id: tc_005
+  description: "No tool should be called — question is answerable directly"
+  messages:
+    - role: system
+      content: >
+        You are a helpful assistant with access to tools. Use tools when appropriate.
+        If you can answer the question directly without tools, do so.
+    - role: user
+      content: "What is 2 + 2?"
+  tools:
+    - name: calculator
+      description: "Perform mathematical calculations"
+      parameters:
+        type: object
+        properties:
+          expression:
+            type: string
+            description: "Math expression to evaluate"
+        required: [expression]
+  expected:
+    tool_calls: []
+  scorer: tool_call
+  metadata:
+    note: "Tests that the model doesn't over-use tools for trivial questions"

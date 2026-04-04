@@ -1,0 +1,5 @@
+# appinfra configuration
+
+logging:
+  level: info
+  location: 1

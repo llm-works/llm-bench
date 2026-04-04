@@ -21,7 +21,17 @@ classifiers = [
     "Topic :: Scientific/Engineering :: Artificial Intelligence",
     "Typing :: Typed",
 ]
-dependencies = []
+dependencies = [
+    "appinfra>=0.3.4",
+    "openai>=1.30.0",
+    "pyyaml>=6.0",
+    "rich>=13.0",
+    "numpy>=1.26.0",
+    "jsonschema>=4.20.0",
+]
+
+[project.scripts]
+llm-bench = "llm_bench.cli.app:main"
 
 [project.optional-dependencies]
 dev = [
@@ -46,6 +56,9 @@ exclude = ["tests*"]
 
 [tool.setuptools.package-data]
 llm_bench = ["py.typed"]
+
+[tool.setuptools.data-files]
+"benchmarks/tool_calling" = ["benchmarks/tool_calling/cases.yaml"]
 
 [tool.setuptools_scm]
 fallback_version = "0.0.0.dev0"
