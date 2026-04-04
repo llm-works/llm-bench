@@ -32,8 +32,10 @@ def list_scorers() -> list[str]:
 
 def _auto_register() -> None:
     """Register built-in scorers on import."""
+    from .bfcl import BFCLScorer
     from .tool_call import ToolCallScorer
 
+    register_scorer("bfcl", BFCLScorer)
     register_scorer("tool_call", ToolCallScorer)
 
 

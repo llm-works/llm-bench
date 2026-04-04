@@ -15,5 +15,8 @@ storage:
 
 benchmarks_path: benchmarks
 
+bfcl:
+  data_path: ~/ops/models/benchmarks/bfcl/
+
 # Appinfra logging configuration
 logging: !include "./infra.yaml#logging"
