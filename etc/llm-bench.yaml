@@ -1,0 +1,19 @@
+# Benchmark suite configuration
+
+defaults:
+  generation:
+    temperature: 0.0
+    max_tokens: 1024
+    top_p: 1.0
+    seed: 42
+
+  # Execution defaults are set via CLI args: --concurrency, --warmup
+
+storage:
+  type: json
+  path: .data/runs
+
+benchmarks_path: benchmarks
+
+# Appinfra logging configuration
+logging: !include "./infra.yaml#logging"

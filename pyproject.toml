@@ -21,7 +21,16 @@ classifiers = [
     "Topic :: Scientific/Engineering :: Artificial Intelligence",
     "Typing :: Typed",
 ]
-dependencies = []
+dependencies = [
+    "appinfra>=0.3.4",
+    "openai>=1.30.0",
+    "pyyaml>=6.0",
+    "rich>=13.0",
+    "numpy>=1.26.0",
+]
+
+[project.scripts]
+llm-bench = "llm_bench.cli.app:main"
 
 [project.optional-dependencies]
 dev = [
@@ -32,6 +41,7 @@ dev = [
     "pytest-xdist>=3.5.0",
     "ruff>=0.8.0",
     "mypy>=1.13.0",
+    "types-PyYAML>=6.0",
 ]
 
 [project.urls]
