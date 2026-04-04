@@ -41,6 +41,7 @@ dev = [
     "pytest-xdist>=3.5.0",
     "ruff>=0.8.0",
     "mypy>=1.13.0",
+    "types-PyYAML>=6.0",
 ]
 
 [project.urls]
