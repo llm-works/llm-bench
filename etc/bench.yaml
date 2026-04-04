@@ -7,11 +7,7 @@ defaults:
     top_p: 1.0
     seed: 42
 
-  execution:
-    concurrency: 1
-    warmup: 2
-    retry_count: 3
-    retry_delay: 1.0
+  # Execution defaults are set via CLI args: --concurrency, --warmup
 
 storage:
   type: json

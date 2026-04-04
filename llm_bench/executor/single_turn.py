@@ -61,11 +61,10 @@ class SingleTurnExecutor:
         params: GenerationParams,
     ) -> SampleResult:
         """Execute a single test case."""
-        effective_params = case.params or params
-        messages = _build_messages(case.messages)
-        tools = _build_tools(case.tools) if case.tools else None
-
         try:
+            effective_params = case.params or params
+            messages = _build_messages(case.messages)
+            tools = _build_tools(case.tools) if case.tools else None
             gen_result = await self._generate_with_retry(runtime, messages, effective_params, tools)
             return _score_result(case, gen_result)
         except Exception as e:

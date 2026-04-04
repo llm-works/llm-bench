@@ -9,13 +9,14 @@ from pathlib import Path
 from typing import Any
 from uuid import uuid4
 
-import yaml  # noqa: F401 — used by _load_default_params
+import yaml
 from appinfra.app.tools import Tool, ToolConfig
 from rich.console import Console
 from rich.table import Table
 
 from ...benchmarks.loader import YAMLBenchmark, discover_benchmarks
 from ...executor.single_turn import SingleTurnExecutor, aggregate_stats
+from ...executor.stats import compute_latency_stats
 from ...runtime.openai_runtime import OpenAIRuntime
 from ...storage.json_storage import JSONStorage
 from ...storage.protocol import BenchmarkRun
@@ -175,15 +176,15 @@ def _build_run(
     results: list[SampleResult],
 ) -> BenchmarkRun:
     """Build a BenchmarkRun from executor results."""
-    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    now = datetime.now()
     short_uuid = uuid4().hex[:8]
-    run_id = f"{timestamp}_{runtime.name}_{benchmark.name}_{short_uuid}"
+    run_id = f"{now.strftime('%Y%m%d_%H%M%S')}_{runtime.name}_{benchmark.name}_{short_uuid}"
 
     latencies = [r.total_latency_ms for r in results if r.total_latency_ms > 0]
 
     return BenchmarkRun(
         id=run_id,
-        timestamp=datetime.now(),
+        timestamp=now,
         model_name=runtime.name,
         model_id=runtime.model_id,
         benchmark_name=benchmark.name,
@@ -195,6 +196,7 @@ def _build_run(
         total_completion_tokens=stats["total_completion_tokens"],
         tokens_per_sec=stats["tokens_per_sec"],
         total_latency_ms=sum(latencies),
+        latency_stats=compute_latency_stats(latencies),
         sample_results=[_sample_to_dict(r) for r in results],
         git_commit=_get_git_commit(),
     )
