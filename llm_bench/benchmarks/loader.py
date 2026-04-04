@@ -71,15 +71,19 @@ def _load_yaml(path: Path) -> Any:
 
 def _parse_case(raw: dict[str, Any], category: BenchmarkCategory) -> TestCase:
     """Parse a raw YAML dict into a TestCase."""
+    case_id = raw["id"]
+    scorer = raw.get("scorer")
+    if not scorer:
+        raise ValueError(f"Case '{case_id}' in {category.value} is missing required 'scorer'")
     params = _parse_params(raw.get("params")) if "params" in raw else None
 
     return TestCase(
-        id=raw["id"],
+        id=case_id,
         category=category,
         description=raw.get("description", ""),
         messages=raw["messages"],
         expected=raw.get("expected", {}),
-        scorer=raw.get("scorer") or "",
+        scorer=scorer,
         tools=raw.get("tools"),
         params=params,
         metadata=raw.get("metadata", {}),
