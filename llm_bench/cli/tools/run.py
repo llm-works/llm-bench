@@ -10,7 +10,6 @@ from pathlib import Path
 from typing import Any
 from uuid import uuid4
 
-import yaml
 from appinfra.app.tools import Tool, ToolConfig
 from rich.console import Console
 from rich.table import Table
@@ -56,7 +55,7 @@ class RunTool(Tool):
 
     def run(self, **kwargs: Any) -> int:
         """Execute the benchmark run."""
-        config = self._load_config()
+        config = self.app.config
         benchmarks = self._resolve_benchmarks(config)
         if not benchmarks:
             return 1
@@ -134,14 +133,6 @@ class RunTool(Tool):
             return []
 
         return [available[self.args.benchmark]]
-
-    def _load_config(self) -> dict[str, Any]:
-        """Load bench.yaml configuration."""
-        bench_path = Path("etc/bench.yaml")
-        if not bench_path.exists():
-            return {}
-        with open(bench_path) as f:
-            return yaml.safe_load(f) or {}
 
     def _print_results(self, name: str, stats: dict[str, Any]) -> None:
         """Print results as a rich table."""

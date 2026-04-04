@@ -9,12 +9,11 @@ defaults:
 
   # Execution defaults are set via CLI args: --concurrency, --warmup
 
-logging:
-  level: info
-  location: 1
-
 storage:
   type: json
   path: .data/runs
 
 benchmarks_path: benchmarks
+
+# Appinfra logging configuration
+logging: !include "./infra.yaml#logging"
