@@ -137,7 +137,7 @@ class SingleTurnExecutor:
             try:
                 await runtime.generate(messages, params, tools)
             except Exception:
-                pass
+                self._lg.debug(f"warmup request {i + 1} failed (ignored)")
 
     # -------------------------------------------------------------------
     # Retry logic
