@@ -39,7 +39,7 @@ jobs:
         run: python -m ruff check .
 
       - name: Type check
-        run: python -m mypy llm_bench/ --ignore-missing-imports
+        run: python -m mypy llm_bench/
 
   test:
     name: Test (Python ${{ matrix.python-version }})
