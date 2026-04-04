@@ -9,6 +9,7 @@ if __name__ == "__main__" and __package__ is None:
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
     __package__ = "llm_bench.cli"
 
+from importlib.metadata import PackageNotFoundError, version
 from typing import Any
 
 from appinfra.app.builder import AppBuilder
@@ -21,7 +22,7 @@ def create_app() -> Any:
     return (
         AppBuilder("llm-bench")
         .with_description("Agent-focused LLM benchmarking suite")
-        .with_version("0.1.0")
+        .with_version(_get_version())
         .logging.with_level("info")
         .with_location(1)
         .done()
@@ -29,6 +30,14 @@ def create_app() -> Any:
         .done()
         .build()
     )
+
+
+def _get_version() -> str:
+    """Read version from package metadata, fallback to dev."""
+    try:
+        return version("llm-bench")
+    except PackageNotFoundError:
+        return "0.0.0.dev0"
 
 
 def main() -> int:

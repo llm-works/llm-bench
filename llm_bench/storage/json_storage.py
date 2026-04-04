@@ -21,14 +21,14 @@ class JSONStorage:
 
     def save_run(self, run: BenchmarkRun) -> str:
         """Save run to a JSON file. Returns run ID."""
-        path = self._base_dir / f"{run.id}.json"
+        path = self._base_dir / f"{_safe_filename(run.id)}.json"
         data = _serialize_run(run)
         path.write_text(json.dumps(data, indent=2, default=str))
         return run.id
 
     def load_run(self, run_id: str) -> BenchmarkRun:
         """Load a run by ID."""
-        path = self._base_dir / f"{run_id}.json"
+        path = self._base_dir / f"{_safe_filename(run_id)}.json"
         if not path.exists():
             raise FileNotFoundError(f"Run not found: {run_id}")
         data = json.loads(path.read_text())
@@ -64,6 +64,11 @@ class JSONStorage:
 # ---------------------------------------------------------------------------
 # Serialization
 # ---------------------------------------------------------------------------
+
+
+def _safe_filename(name: str) -> str:
+    """Sanitize a string for use as a filename (no path traversal)."""
+    return name.replace("/", "_").replace("\\", "_").replace("..", "_")
 
 
 def _serialize_run(run: BenchmarkRun) -> dict[str, Any]:

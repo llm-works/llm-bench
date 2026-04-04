@@ -15,7 +15,6 @@ class LatencyStats:
     max_ms: float
     mean_ms: float
     median_ms: float
-    p50_ms: float
     p90_ms: float
     p95_ms: float
     p99_ms: float
@@ -29,7 +28,6 @@ class LatencyStats:
             "max_ms": round(self.max_ms, 2),
             "mean_ms": round(self.mean_ms, 2),
             "median_ms": round(self.median_ms, 2),
-            "p50_ms": round(self.p50_ms, 2),
             "p90_ms": round(self.p90_ms, 2),
             "p95_ms": round(self.p95_ms, 2),
             "p99_ms": round(self.p99_ms, 2),
@@ -54,10 +52,9 @@ def compute_latency_stats(latencies: list[float]) -> LatencyStats | None:
         max_ms=float(np.max(arr)),
         mean_ms=float(np.mean(arr)),
         median_ms=float(np.median(arr)),
-        p50_ms=float(np.percentile(arr, 50)),
         p90_ms=float(np.percentile(arr, 90)),
         p95_ms=float(np.percentile(arr, 95)),
         p99_ms=float(np.percentile(arr, 99)),
-        std_ms=float(np.std(arr)),
+        std_ms=float(np.std(arr, ddof=1)),
         count=len(arr),
     )

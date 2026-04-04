@@ -79,7 +79,7 @@ def _parse_case(raw: dict[str, Any], category: BenchmarkCategory) -> TestCase:
         description=raw.get("description", ""),
         messages=raw["messages"],
         expected=raw.get("expected", {}),
-        scorer=raw.get("scorer", ""),
+        scorer=raw.get("scorer") or "",
         tools=raw.get("tools"),
         params=params,
         metadata=raw.get("metadata", {}),

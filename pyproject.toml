@@ -57,9 +57,6 @@ exclude = ["tests*"]
 [tool.setuptools.package-data]
 llm_bench = ["py.typed"]
 
-[tool.setuptools.data-files]
-"benchmarks/tool_calling" = ["benchmarks/tool_calling/cases.yaml"]
-
 [tool.setuptools_scm]
 fallback_version = "0.0.0.dev0"
 

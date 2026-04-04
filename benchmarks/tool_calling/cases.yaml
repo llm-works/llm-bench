@@ -131,6 +131,8 @@
           title: "Team Standup"
           duration_minutes: 30
   scorer: tool_call
+  metadata:
+    note: "time argument intentionally omitted from expected — value is date-dependent and scorer uses partial matching (extra actual keys ignored)"
 
 - id: tc_005
   description: "No tool should be called — question is answerable directly"

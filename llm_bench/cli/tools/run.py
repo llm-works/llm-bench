@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import subprocess
+import time
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -50,12 +51,13 @@ class RunTool(Tool):
         parser.add_argument("--concurrency", "-c", type=int, default=1)
         parser.add_argument("--warmup", "-w", type=int, default=0)
         parser.add_argument("--save", action="store_true", help="Save results to JSON")
-        parser.add_argument("--benchmarks-dir", default="benchmarks")
-        parser.add_argument("--output", "-o", default=".data/runs")
+        parser.add_argument("--benchmarks-dir", default=None)
+        parser.add_argument("--output", "-o", default=None)
 
     def run(self, **kwargs: Any) -> int:
         """Execute the benchmark run."""
-        benchmarks = self._resolve_benchmarks()
+        config = self._load_config()
+        benchmarks = self._resolve_benchmarks(config)
         if not benchmarks:
             return 1
 
@@ -68,8 +70,9 @@ class RunTool(Tool):
             self.lg.error(f"cannot reach endpoint: {e}")
             return 1
 
-        params = self._load_default_params()
-        storage = JSONStorage(Path(self.args.output)) if self.args.save else None
+        params = _params_from_config(config)
+        output_dir = self.args.output or config.get("storage", {}).get("path", ".data/runs")
+        storage = JSONStorage(Path(output_dir)) if self.args.save else None
 
         executor = SingleTurnExecutor(
             lg=self.lg,
@@ -97,19 +100,29 @@ class RunTool(Tool):
 
         self.lg.info(f"running {benchmark.name}", extra={"cases": len(cases)})
 
+        t0 = time.perf_counter()
         results = asyncio.run(executor.run_benchmark(cases, runtime, params))
-        stats = aggregate_stats(results)
+        wall_time_ms = (time.perf_counter() - t0) * 1000
+        stats = aggregate_stats(results, wall_time_ms=wall_time_ms)
 
         self._print_results(benchmark.name, stats)
 
         if storage:
-            run = _build_run(benchmark, runtime, stats, results)
+            run = _build_run(
+                benchmark,
+                runtime,
+                stats,
+                results,
+                concurrency=self.args.concurrency,
+                warmup=self.args.warmup,
+            )
             run_id = storage.save_run(run)
             self.lg.info(f"saved run {run_id}")
 
-    def _resolve_benchmarks(self) -> list[YAMLBenchmark]:
+    def _resolve_benchmarks(self, config: dict[str, Any]) -> list[YAMLBenchmark]:
         """Resolve which benchmarks to run."""
-        bench_dir = Path(self.args.benchmarks_dir)
+        bench_dir_str = self.args.benchmarks_dir or config.get("benchmarks_path", "benchmarks")
+        bench_dir = Path(bench_dir_str)
         available = discover_benchmarks(bench_dir)
 
         if self.args.benchmark == "all":
@@ -122,22 +135,13 @@ class RunTool(Tool):
 
         return [available[self.args.benchmark]]
 
-    def _load_default_params(self) -> GenerationParams:
-        """Load default generation params from bench.yaml or use defaults."""
+    def _load_config(self) -> dict[str, Any]:
+        """Load bench.yaml configuration."""
         bench_path = Path("etc/bench.yaml")
         if not bench_path.exists():
-            return GenerationParams()
-
+            return {}
         with open(bench_path) as f:
-            config = yaml.safe_load(f) or {}
-
-        gen = config.get("defaults", {}).get("generation", {})
-        return GenerationParams(
-            max_tokens=gen.get("max_tokens", 1024),
-            temperature=gen.get("temperature", 0.0),
-            top_p=gen.get("top_p", 1.0),
-            seed=gen.get("seed", 42),
-        )
+            return yaml.safe_load(f) or {}
 
     def _print_results(self, name: str, stats: dict[str, Any]) -> None:
         """Print results as a rich table."""
@@ -157,7 +161,7 @@ class RunTool(Tool):
 
         ls = stats.get("latency_stats")
         if ls:
-            table.add_row("Latency p50", f"{ls['p50_ms']:.0f}ms")
+            table.add_row("Latency p50", f"{ls['median_ms']:.0f}ms")
             table.add_row("Latency p95", f"{ls['p95_ms']:.0f}ms")
             table.add_row("Latency p99", f"{ls['p99_ms']:.0f}ms")
 
@@ -169,11 +173,24 @@ class RunTool(Tool):
 # ---------------------------------------------------------------------------
 
 
+def _params_from_config(config: dict[str, Any]) -> GenerationParams:
+    """Extract generation params from config dict."""
+    gen = config.get("defaults", {}).get("generation", {})
+    return GenerationParams(
+        max_tokens=gen.get("max_tokens", 1024),
+        temperature=gen.get("temperature", 0.0),
+        top_p=gen.get("top_p", 1.0),
+        seed=gen.get("seed", 42),
+    )
+
+
 def _build_run(
     benchmark: YAMLBenchmark,
     runtime: OpenAIRuntime,
     stats: dict[str, Any],
     results: list[SampleResult],
+    concurrency: int = 1,
+    warmup: int = 0,
 ) -> BenchmarkRun:
     """Build a BenchmarkRun from executor results."""
     now = datetime.now()
@@ -199,6 +216,8 @@ def _build_run(
         latency_stats=compute_latency_stats(latencies),
         sample_results=[_sample_to_dict(r) for r in results],
         git_commit=_get_git_commit(),
+        concurrency=concurrency,
+        warmup_samples=warmup,
     )
 
 

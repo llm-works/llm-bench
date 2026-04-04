@@ -12,6 +12,8 @@ _SCORERS: dict[str, Callable[..., Scorer]] = {}
 
 def register_scorer(name: str, constructor: Callable[..., Scorer]) -> None:
     """Register a scorer constructor by name."""
+    if name in _SCORERS:
+        raise ValueError(f"Scorer '{name}' is already registered")
     _SCORERS[name] = constructor
 
 

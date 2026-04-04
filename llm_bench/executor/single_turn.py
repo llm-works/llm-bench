@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import time
 from typing import Any
 
 from appinfra.log import Logger
@@ -60,15 +61,21 @@ class SingleTurnExecutor:
         runtime: Runtime,
         params: GenerationParams,
     ) -> SampleResult:
-        """Execute a single test case."""
+        """Execute a single test case (total_latency_ms includes retries)."""
+        t0 = time.perf_counter()
         try:
             effective_params = case.params or params
             messages = _build_messages(case.messages)
             tools = _build_tools(case.tools) if case.tools else None
             gen_result = await self._generate_with_retry(runtime, messages, effective_params, tools)
-            return _score_result(case, gen_result)
+            sample = _score_result(case, gen_result)
+            sample.total_latency_ms = (time.perf_counter() - t0) * 1000
+            return sample
         except Exception as e:
-            return SampleResult(case_id=case.id, passed=False, error=str(e))
+            elapsed = (time.perf_counter() - t0) * 1000
+            return SampleResult(
+                case_id=case.id, passed=False, error=str(e), total_latency_ms=elapsed
+            )
 
     # -------------------------------------------------------------------
     # Execution strategies
@@ -226,7 +233,10 @@ def _score_result(case: TestCase, gen_result: GenerationResult) -> SampleResult:
     return sample
 
 
-def aggregate_stats(results: list[SampleResult]) -> dict[str, Any]:
+def aggregate_stats(
+    results: list[SampleResult],
+    wall_time_ms: float | None = None,
+) -> dict[str, Any]:
     """Compute aggregate statistics from sample results."""
     total = len(results)
     passed = sum(1 for r in results if r.passed)
@@ -235,8 +245,9 @@ def aggregate_stats(results: list[SampleResult]) -> dict[str, Any]:
     completion_tokens = sum(r.total_completion_tokens for r in results)
 
     latency_stats: LatencyStats | None = compute_latency_stats(latencies)
-    total_latency = sum(latencies)
-    tokens_per_sec = completion_tokens / (total_latency / 1000) if total_latency > 0 else 0.0
+    # Use wall-clock time for throughput when available (correct under concurrency)
+    elapsed_s = (wall_time_ms / 1000) if wall_time_ms else (sum(latencies) / 1000)
+    tokens_per_sec = completion_tokens / elapsed_s if elapsed_s > 0 else 0.0
 
     return {
         "total_samples": total,

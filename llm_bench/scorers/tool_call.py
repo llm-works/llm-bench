@@ -128,6 +128,8 @@ def _match_arguments(expected: dict[str, Any], actual: dict[str, Any]) -> bool:
 
 def _values_match(expected: Any, actual: Any) -> bool:
     """Compare values with case-insensitive string matching."""
+    if isinstance(expected, bool) or isinstance(actual, bool):
+        return type(expected) is type(actual) and expected == actual
     if isinstance(expected, str) and isinstance(actual, str):
         return expected.lower() == actual.lower()
     if isinstance(expected, dict) and isinstance(actual, dict):

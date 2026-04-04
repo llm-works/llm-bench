@@ -183,7 +183,8 @@ def _parse_tool_calls(
     result = []
     for tc in raw_calls:
         try:
-            args = json.loads(tc.function.arguments)
+            parsed = json.loads(tc.function.arguments)
+            args = parsed if isinstance(parsed, dict) else {"_raw": parsed}
         except (json.JSONDecodeError, TypeError):
             args = {"_raw": tc.function.arguments}
         result.append(

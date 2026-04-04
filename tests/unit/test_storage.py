@@ -76,6 +76,9 @@ class TestJSONStorage:
 
         limited = storage.list_runs(limit=2)
         assert len(limited) == 2
+        # Verify newest-first ordering (reverse alphabetical by filename)
+        assert limited[0].id == "run_004"
+        assert limited[1].id == "run_003"
 
     def test_creates_directory(self, tmp_path: Path) -> None:
         nested = tmp_path / "a" / "b" / "runs"

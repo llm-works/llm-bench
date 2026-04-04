@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
@@ -68,9 +68,9 @@ def _make_case(
 
 def _make_lg():
     """Create a minimal mock logger."""
-    lg = AsyncMock()
-    lg.info = lambda *a, **kw: None
-    lg.warning = lambda *a, **kw: None
+    lg = MagicMock()
+    lg.info = MagicMock()
+    lg.warning = MagicMock()
     return lg
 
 
@@ -90,7 +90,7 @@ class TestSingleTurnExecutor:
         assert result.passed is True
         assert result.case_id == "tc_001"
         assert len(result.turns) == 1
-        assert result.total_latency_ms == 50.0
+        assert result.total_latency_ms > 0  # wall-clock time, not mock latency
 
     async def test_execute_single_case_fail(self) -> None:
         runtime = _make_mock_runtime(content="I don't know")
@@ -157,7 +157,6 @@ class TestLatencyStats:
             max_ms=50.789,
             mean_ms=30.456,
             median_ms=30.0,
-            p50_ms=30.0,
             p90_ms=46.0,
             p95_ms=48.0,
             p99_ms=49.6,
