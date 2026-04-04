@@ -176,14 +176,14 @@ class SingleTurnExecutor:
         total: int,
         results: list[SampleResult],
     ) -> None:
-        """Log progress at ~5% intervals."""
-        step = max(1, total // 20)
+        """Log progress at ~10% intervals."""
+        step = max(1, total // 10)
         if current % step != 0 and current != total:
             return
         passed = sum(1 for r in results if r.passed)
         pct = (current * 100) // total
         acc = (passed * 100) // current if current > 0 else 0
-        self._lg.info(
+        self._lg.debug(
             "running samples",
             extra={"progress": f"{pct}%", "completed": current, "total": total, "accuracy": acc},
         )

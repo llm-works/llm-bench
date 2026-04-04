@@ -14,6 +14,7 @@ from typing import Any
 
 from appinfra.app.builder import AppBuilder
 
+from .tools.download import DownloadTool
 from .tools.run import RunTool
 
 
@@ -25,6 +26,7 @@ def create_app() -> Any:
         .with_version(_get_version())
         .with_config_file("llm-bench.yaml")
         .tools.with_tool(RunTool())
+        .with_tool(DownloadTool())
         .done()
         .build()
     )
