@@ -1,4 +1,4 @@
-"""Download benchmark datasets."""
+"""BFCL download subcommand."""
 
 from __future__ import annotations
 
@@ -7,11 +7,11 @@ from typing import Any
 
 from appinfra.app.tools import Tool, ToolConfig
 
-from ...benchmarks.bfcl.download import download_bfcl_data
+from ....benchmarks.bfcl.download import download_bfcl_data
 
 
-class DownloadTool(Tool):
-    """Download benchmark datasets."""
+class BfclDownloadTool(Tool):
+    """Download BFCL benchmark data."""
 
     def __init__(self, parent: Any = None) -> None:
         super().__init__(
@@ -19,35 +19,20 @@ class DownloadTool(Tool):
             ToolConfig(
                 name="download",
                 aliases=["dl"],
-                help_text="Download benchmark data",
-                description="Download benchmark datasets (e.g., BFCL)",
+                help_text="Download BFCL data",
+                description="Download BFCL benchmark datasets from GitHub",
             ),
         )
 
     def add_args(self, parser: Any) -> None:
-        """Add command-line arguments."""
-        parser.add_argument(
-            "dataset",
-            choices=["bfcl"],
-            help="Dataset to download",
-        )
-        parser.add_argument(
-            "--target-dir",
-            default=None,
-            help="Override download directory",
-        )
+        """Add download-specific arguments."""
+        parser.add_argument("--target-dir", default=None, help="Override download directory")
 
     def run(self, **kwargs: Any) -> int:
-        """Download the requested dataset."""
-        if self.args.dataset == "bfcl":
-            return self._download_bfcl()
-        return 1
-
-    def _download_bfcl(self) -> int:
         """Download BFCL benchmark data."""
         config = self.app.config
         default_path = config.get("bfcl", {}).get("data_path", "~/ops/models/benchmarks/bfcl/")
-        target = Path(self.args.target_dir or default_path).expanduser()
+        target = Path(self.args.target_dir or self.args.bfcl_dir or default_path).expanduser()
 
         self.lg.info(f"downloading BFCL data to {target}")
         try:
@@ -58,5 +43,5 @@ class DownloadTool(Tool):
                 self.lg.info("all files already present")
             return 0
         except Exception as e:
-            self.lg.error(f"download failed: {e}")
+            self.lg.error("download failed", extra={"exception": e})
             return 1

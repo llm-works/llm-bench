@@ -1,4 +1,4 @@
-"""BFCL (Berkeley Function Calling Leaderboard) benchmark loader.
+"""BFCL (Berkeley Function Calling Leaderboard) dataset.
 
 Reads BFCL v4 JSONL test and answer files, producing TestCase objects
 compatible with the existing benchmark pipeline.
@@ -9,6 +9,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 from typing import Any
+
+from appinfra.log import Logger
 
 from ...types import BenchmarkCategory
 from ..protocol import TestCase
@@ -81,7 +83,7 @@ class BFCLBenchmark:
 # ---------------------------------------------------------------------------
 
 
-def discover_bfcl_benchmarks(data_dir: Path) -> dict[str, BFCLBenchmark]:
+def discover_bfcl_benchmarks(lg: Logger, data_dir: Path) -> dict[str, BFCLBenchmark]:
     """Scan data_dir for available BFCL categories. Returns name → BFCLBenchmark."""
     if not data_dir.is_dir():
         return {}
@@ -89,6 +91,8 @@ def discover_bfcl_benchmarks(data_dir: Path) -> dict[str, BFCLBenchmark]:
     found: dict[str, BFCLBenchmark] = {}
     for name, (q_file, a_file) in BFCL_CATEGORIES.items():
         if (data_dir / q_file).exists():
+            if a_file and not (data_dir / a_file).exists():
+                lg.warning(f"BFCL {name}: answer file missing at {a_file}")
             found[name] = BFCLBenchmark(name, data_dir, q_file, a_file)
     return found
 

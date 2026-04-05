@@ -8,8 +8,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from ..benchmarks.protocol import TestCase
-from ..types import SampleResult, ScoreResult, ToolCall
+from ...types import SampleResult, ScoreResult, ToolCall
+from ..protocol import TestCase
 
 
 class BFCLScorer:
@@ -89,6 +89,8 @@ def _find_match(
     used: list[bool],
 ) -> bool:
     """Find an unused actual call matching this expected entry."""
+    if not expected_entry or not isinstance(expected_entry, dict):
+        return False
     func_name = next(iter(expected_entry))
     expected_args = expected_entry[func_name]
 
