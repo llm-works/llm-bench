@@ -2,7 +2,7 @@
 
 Scores tool calls with partial credit based on what saia's LoopController
 can recover from: wrong function name is unrecoverable (0.0), wrong arguments
-are recoverable via nudge (0.5), missing optional args are almost free (0.8).
+are recoverable via nudge (0.5), missing optional args are full credit (1.0).
 """
 
 from __future__ import annotations
@@ -83,6 +83,9 @@ def _match_and_score(
     scores: list[float] = []
 
     for expected_entry in ground_truth:
+        if not expected_entry or not isinstance(expected_entry, dict):
+            scores.append(0.0)
+            continue
         best_score, best_idx = _find_best_match(expected_entry, actual_calls, used)
         if best_idx >= 0:
             used[best_idx] = True
@@ -102,9 +105,6 @@ def _find_best_match(
     used: list[bool],
 ) -> tuple[float, int]:
     """Find the unused actual call with the highest score for this expected entry."""
-    if not expected_entry or not isinstance(expected_entry, dict):
-        return 0.0, -1
-
     func_name = next(iter(expected_entry))
     expected_args = expected_entry[func_name]
     best_score = 0.0

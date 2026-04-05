@@ -92,7 +92,7 @@ def discover_bfcl_benchmarks(lg: Logger, data_dir: Path) -> dict[str, BFCLBenchm
     for name, (q_file, a_file) in BFCL_CATEGORIES.items():
         if (data_dir / q_file).exists():
             if a_file and not (data_dir / a_file).exists():
-                lg.warning(f"BFCL {name}: answer file missing at {a_file}")
+                lg.warning(f"BFCL {name}: answer file missing at {data_dir / a_file}")
             found[name] = BFCLBenchmark(name, data_dir, q_file, a_file)
     return found
 

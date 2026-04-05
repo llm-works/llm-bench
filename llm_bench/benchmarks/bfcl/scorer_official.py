@@ -72,6 +72,12 @@ def _score_calls(
 
     used: list[bool] = [False] * len(actual_calls)
     for expected_entry in ground_truth:
+        if not expected_entry or not isinstance(expected_entry, dict):
+            return ScoreResult(
+                score=0.0,
+                passed=False,
+                details={"reason": "malformed_ground_truth", "entry": expected_entry},
+            )
         matched = _find_match(expected_entry, actual_calls, used)
         if not matched:
             return ScoreResult(
@@ -89,8 +95,6 @@ def _find_match(
     used: list[bool],
 ) -> bool:
     """Find an unused actual call matching this expected entry."""
-    if not expected_entry or not isinstance(expected_entry, dict):
-        return False
     func_name = next(iter(expected_entry))
     expected_args = expected_entry[func_name]
 

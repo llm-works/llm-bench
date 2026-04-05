@@ -162,7 +162,7 @@ class BfclRunTool(Tool):
         scorer_name = _SCORER_MAP[self.args.scorer]
         for case in cases:
             case.scorer = scorer_name
-        if self.args.samples:
+        if self.args.samples is not None:
             cases = cases[: self.args.samples]
 
         self.lg.info(f"running {benchmark.name}", extra={"cases": len(cases)})
