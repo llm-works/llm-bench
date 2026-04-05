@@ -85,8 +85,6 @@ class BfclRunTool(Tool):
         if not runtime:
             return 1
 
-        self._apply_scorer_override(benchmarks)
-
         config = self.app.config
         params = _params_from_config(config)
         storage = self._make_storage(config)
@@ -129,13 +127,6 @@ class BfclRunTool(Tool):
 
         return list(available.values())
 
-    def _apply_scorer_override(self, benchmarks: list[Benchmark]) -> None:
-        """Override scorer on all loaded cases based on --scorer flag."""
-        scorer_name = _SCORER_MAP[self.args.scorer]
-        for benchmark in benchmarks:
-            for case in benchmark.load_cases():
-                case.scorer = scorer_name
-
     def _connect_runtime(self) -> OpenAIRuntime | None:
         """Create runtime and detect model."""
         runtime = OpenAIRuntime(base_url=self.args.endpoint, name=self.args.name)
@@ -168,6 +159,9 @@ class BfclRunTool(Tool):
     ) -> dict[str, Any]:
         """Run a single benchmark category. Returns stats dict."""
         cases = benchmark.load_cases()
+        scorer_name = _SCORER_MAP[self.args.scorer]
+        for case in cases:
+            case.scorer = scorer_name
         if self.args.samples:
             cases = cases[: self.args.samples]
 
