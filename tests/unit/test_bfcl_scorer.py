@@ -1,11 +1,11 @@
-"""Tests for BFCL scorer."""
+"""Tests for BFCL official scorer."""
 
 from __future__ import annotations
 
 import pytest
 
+from llm_bench.benchmarks.bfcl.scorer_official import BFCLScorer
 from llm_bench.benchmarks.protocol import TestCase
-from llm_bench.scorers.bfcl import BFCLScorer
 from llm_bench.scorers.registry import get_scorer
 from llm_bench.types import (
     BenchmarkCategory,

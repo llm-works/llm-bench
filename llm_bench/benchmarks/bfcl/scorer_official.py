@@ -8,8 +8,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from ..benchmarks.protocol import TestCase
-from ..types import SampleResult, ScoreResult, ToolCall
+from ...types import SampleResult, ScoreResult, ToolCall
+from ..protocol import TestCase
 
 
 class BFCLScorer:
@@ -72,6 +72,12 @@ def _score_calls(
 
     used: list[bool] = [False] * len(actual_calls)
     for expected_entry in ground_truth:
+        if not expected_entry or not isinstance(expected_entry, dict):
+            return ScoreResult(
+                score=0.0,
+                passed=False,
+                details={"reason": "malformed_ground_truth", "entry": expected_entry},
+            )
         matched = _find_match(expected_entry, actual_calls, used)
         if not matched:
             return ScoreResult(

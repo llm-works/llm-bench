@@ -1,1 +1,1 @@
-"""BFCL benchmark loader."""
+"""BFCL benchmark package."""

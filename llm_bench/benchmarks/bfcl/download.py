@@ -5,7 +5,7 @@ from __future__ import annotations
 import urllib.request
 from pathlib import Path
 
-from .loader import BFCL_CATEGORIES
+from .dataset import BFCL_CATEGORIES
 
 BFCL_BASE_URL = (
     "https://raw.githubusercontent.com/ShishirPatil/gorilla"
@@ -51,5 +51,11 @@ def _download_file(url: str, dest: Path) -> bool:
     """Download a single file. Skips if already exists. Returns True if downloaded."""
     if dest.exists():
         return False
-    urllib.request.urlretrieve(url, dest)  # noqa: S310
+    tmp = dest.with_suffix(dest.suffix + ".tmp")
+    try:
+        urllib.request.urlretrieve(url, tmp)  # noqa: S310
+        tmp.rename(dest)
+    except Exception:
+        tmp.unlink(missing_ok=True)
+        raise
     return True

@@ -14,7 +14,6 @@ from appinfra.app.tools import Tool, ToolConfig
 from rich.console import Console
 from rich.table import Table
 
-from ...benchmarks.bfcl.loader import BFCL_CATEGORIES, discover_bfcl_benchmarks
 from ...benchmarks.loader import discover_benchmarks
 from ...benchmarks.protocol import Benchmark
 from ...executor.single_turn import SingleTurnExecutor, aggregate_stats
@@ -24,12 +23,9 @@ from ...storage.json_storage import JSONStorage
 from ...storage.protocol import BenchmarkRun
 from ...types import GenerationParams, SampleResult
 
-# BFCL short category names for --category
-_BFCL_CATEGORY_NAMES = [name.removeprefix("bfcl_") for name in BFCL_CATEGORIES]
-
 
 class RunTool(Tool):
-    """Run benchmarks against a model."""
+    """Run YAML benchmarks against a model."""
 
     def __init__(self, parent: Any = None) -> None:
         super().__init__(
@@ -38,41 +34,31 @@ class RunTool(Tool):
                 name="run",
                 aliases=["r"],
                 help_text="Run a benchmark",
-                description="Execute a benchmark suite against a model",
+                description="Execute a YAML benchmark suite against a model",
             ),
         )
         self.console = Console()
 
     def add_args(self, parser: Any) -> None:
         """Add command-line arguments."""
-        parser.add_argument(
-            "benchmark",
-            help="Benchmark to run (tool_calling, bfcl, or 'all')",
-        )
+        parser.add_argument("benchmark", help="Benchmark to run (e.g., tool_calling)")
         parser.add_argument(
             "endpoint",
             help="OpenAI-compatible endpoint URL (e.g., http://localhost:8000/v1)",
         )
         parser.add_argument("--name", default=None, help="Display name for this model")
         parser.add_argument("--samples", "-n", type=int, default=None, help="Samples per category")
-        parser.add_argument(
-            "--category",
-            choices=_BFCL_CATEGORY_NAMES,
-            default=None,
-            help="BFCL sub-category (only with 'run bfcl')",
-        )
         parser.add_argument("--concurrency", "-c", type=int, default=1)
         parser.add_argument("--warmup", "-w", type=int, default=0)
         parser.add_argument("--save", action="store_true", help="Save results to JSON")
         parser.add_argument("--benchmarks-dir", default=None)
-        parser.add_argument("--bfcl-dir", default=None, help="BFCL data directory")
         parser.add_argument("--output", "-o", default=None)
 
     def run(self, **kwargs: Any) -> int:
         """Execute the benchmark run."""
         config = self.app.config
-        benchmarks = self._resolve_benchmarks(config)
-        if not benchmarks:
+        benchmark = self._resolve_benchmark(config)
+        if not benchmark:
             return 1
 
         runtime = self._connect_runtime()
@@ -87,24 +73,18 @@ class RunTool(Tool):
             warmup=self.args.warmup,
         )
 
-        all_stats: list[tuple[str, dict[str, Any]]] = []
-        for benchmark in benchmarks:
-            stats = self._run_single(benchmark, runtime, executor, params, storage)
-            all_stats.append((benchmark.name, stats))
-
-        if len(all_stats) > 1:
-            self._print_summary(runtime.name, all_stats)
+        self._run_single(benchmark, runtime, executor, params, storage)
         return 0
 
     def _connect_runtime(self) -> OpenAIRuntime | None:
-        """Create runtime and detect model. Returns None on failure."""
+        """Create runtime and detect model."""
         runtime = OpenAIRuntime(base_url=self.args.endpoint, name=self.args.name)
         try:
             model_id = runtime.detect_model()
             self.lg.info(f"detected model: {model_id}", extra={"endpoint": self.args.endpoint})
             return runtime
         except Exception as e:
-            self.lg.error(f"cannot reach endpoint: {e}")
+            self.lg.error("cannot reach endpoint", extra={"exception": e})
             return None
 
     def _make_storage(self, config: dict[str, Any]) -> JSONStorage | None:
@@ -150,54 +130,18 @@ class RunTool(Tool):
 
         return stats
 
-    # -------------------------------------------------------------------
-    # Benchmark resolution
-    # -------------------------------------------------------------------
-
-    def _resolve_benchmarks(self, config: dict[str, Any]) -> list[Benchmark]:
-        """Resolve which benchmarks to run."""
-        name = self.args.benchmark
-
-        if name == "bfcl":
-            return self._resolve_bfcl(config)
-
-        # YAML benchmarks
+    def _resolve_benchmark(self, config: dict[str, Any]) -> Benchmark | None:
+        """Resolve which benchmark to run."""
         bench_dir_str = self.args.benchmarks_dir or config.get("benchmarks_path", "benchmarks")
-        available: dict[str, Benchmark] = dict(discover_benchmarks(Path(bench_dir_str)))
+        available = dict(discover_benchmarks(Path(bench_dir_str)))
 
-        if name == "all":
-            bfcl = self._resolve_bfcl(config)
-            return list(available.values()) + bfcl
-
+        name = self.args.benchmark
         if name not in available:
-            names = ", ".join(sorted(list(available.keys()) + ["bfcl"]))
+            names = ", ".join(sorted(available.keys()))
             self.lg.error(f"benchmark '{name}' not found. Available: {names}")
-            return []
+            return None
 
-        return [available[name]]
-
-    def _resolve_bfcl(self, config: dict[str, Any]) -> list[Benchmark]:
-        """Resolve BFCL benchmarks, optionally filtered by --category."""
-        bfcl_default = config.get("bfcl", {}).get("data_path", "~/ops/models/benchmarks/bfcl/")
-        bfcl_dir = Path(self.args.bfcl_dir or bfcl_default).expanduser()
-        available = discover_bfcl_benchmarks(bfcl_dir)
-
-        if not available:
-            self.lg.error(f"no BFCL data in {bfcl_dir}. Run: llm-bench download bfcl")
-            return []
-
-        if self.args.category:
-            key = f"bfcl_{self.args.category}"
-            if key not in available:
-                self.lg.error(f"BFCL category '{self.args.category}' not found")
-                return []
-            return [available[key]]
-
-        return list(available.values())
-
-    # -------------------------------------------------------------------
-    # Output
-    # -------------------------------------------------------------------
+        return available[name]
 
     def _print_results(self, name: str, stats: dict[str, Any]) -> None:
         """Print per-benchmark results table."""
@@ -216,64 +160,10 @@ class RunTool(Tool):
 
         self.console.print(table)
 
-    def _print_summary(
-        self,
-        model_name: str,
-        results: list[tuple[str, dict[str, Any]]],
-    ) -> None:
-        """Print summary table across multiple benchmarks."""
-        table = Table(title=f"Summary: {model_name}")
-        table.add_column("Category", style="bold")
-        table.add_column("Accuracy", justify="right")
-        table.add_column("Passed", justify="right")
-        table.add_column("Total", justify="right")
-        table.add_column("Tok/s", justify="right")
-        table.add_column("p50", justify="right")
-
-        total_passed, total_samples = _add_summary_rows(table, results)
-
-        overall = total_passed / total_samples if total_samples > 0 else 0.0
-        table.add_section()
-        table.add_row(
-            "overall",
-            f"{overall:.1%}",
-            str(total_passed),
-            str(total_samples),
-            "",
-            "",
-            style="bold",
-        )
-        self.console.print(table)
-
 
 # ---------------------------------------------------------------------------
-# Helpers
+# Helpers (shared with bfcl run tool)
 # ---------------------------------------------------------------------------
-
-
-def _add_summary_rows(
-    table: Table,
-    results: list[tuple[str, dict[str, Any]]],
-) -> tuple[int, int]:
-    """Add per-category rows to the summary table. Returns (total_passed, total_samples)."""
-    total_passed = 0
-    total_samples = 0
-    for name, stats in results:
-        passed = stats["passed_samples"]
-        total = stats["total_samples"]
-        total_passed += passed
-        total_samples += total
-        ls = stats.get("latency_stats")
-        p50 = f"{ls['median_ms']:.0f}ms" if ls else "-"
-        table.add_row(
-            name.removeprefix("bfcl_"),
-            f"{stats['accuracy']:.1%}",
-            str(passed),
-            str(total),
-            f"{stats['tokens_per_sec']:.0f}",
-            p50,
-        )
-    return total_passed, total_samples
 
 
 def _params_from_config(config: dict[str, Any]) -> GenerationParams:

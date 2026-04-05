@@ -1,13 +1,14 @@
-"""Tests for BFCL benchmark loader."""
+"""Tests for BFCL benchmark dataset."""
 
 from __future__ import annotations
 
 import json
 from pathlib import Path
+from unittest.mock import MagicMock
 
 import pytest
 
-from llm_bench.benchmarks.bfcl.loader import (
+from llm_bench.benchmarks.bfcl.dataset import (
     BFCLBenchmark,
     _convert_functions,
     _convert_question,
@@ -152,11 +153,18 @@ class TestDiscoverBfclBenchmarks:
         _write_jsonl(tmp_path / "BFCL_v4_simple_python.json", [{"id": "q1"}])
         _write_jsonl(tmp_path / "BFCL_v4_multiple.json", [{"id": "q2"}])
 
-        found = discover_bfcl_benchmarks(tmp_path)
+        found = discover_bfcl_benchmarks(MagicMock(), tmp_path)
         assert "bfcl_simple" in found
         assert "bfcl_multiple" in found
         assert "bfcl_parallel" not in found
 
     def test_missing_dir(self, tmp_path: Path) -> None:
-        found = discover_bfcl_benchmarks(tmp_path / "nonexistent")
+        found = discover_bfcl_benchmarks(MagicMock(), tmp_path / "nonexistent")
         assert found == {}
+
+    def test_warns_missing_answer_file(self, tmp_path: Path) -> None:
+        _write_jsonl(tmp_path / "BFCL_v4_simple_python.json", [{"id": "q1"}])
+        lg = MagicMock()
+
+        discover_bfcl_benchmarks(lg, tmp_path)
+        lg.warning.assert_called_once()
